@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}User Login | AI FRAUD DETECTION SYSTEM{% endblock %}
+
+{% block content %}
+<section class="auth-shell">
+    <div class="auth-split">
+        <article class="glass-card auth-card reveal">
+            <h1>User Login</h1>
+            <p>Sign in as analyst user. New users must register first.</p>
+            <form method="post" class="stack-form">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+                {{ form.username.errors }}
+                <label>Username {{ form.username }}</label>
+                {{ form.password.errors }}
+                <label>Password {{ form.password }}</label>
+                <button type="submit" class="btn primary">Sign In as User</button>
+            </form>
+            <div class="auth-links">
+                <a class="btn ghost" href="{% url 'accounts:register' %}">Register New User</a>
+                <a class="btn" href="{% url 'accounts:admin_login' %}">Admin Section</a>
+            </div>
+        </article>
+
+        <article class="glass-card auth-card reveal">
+            <h2>Admin Section</h2>
+            <p>Admin accounts use a separate login section with elevated controls.</p>
+            <ul class="feed auth-note">
+                <li>Admin Panel access</li>
+                <li>Model and system operations</li>
+                <li>Restricted to admin role and superuser</li>
+            </ul>
+            <div class="auth-links">
+                <a class="btn danger" href="{% url 'accounts:admin_login' %}">Open Admin Login</a>
+                <a class="btn ghost" href="/admin/">Django Admin</a>
+            </div>
+        </article>
+    </div>
+</section>
+{% endblock %}

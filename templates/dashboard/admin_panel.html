@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Panel | AI FRAUD DETECTION SYSTEM{% endblock %}
+
+{% block content %}
+<section class="admin-hero glass-card reveal">
+    <h1>Admin Control Tower</h1>
+    <p>System governance, user operations, and fraud workflow oversight.</p>
+    <div class="admin-links">
+        <a class="btn control-tower-btn" href="/admin/accounts/user/">Manage Users</a>
+        <a class="btn control-tower-btn" href="/admin/fraud_engine/modelversion/">Model Versions</a>
+        <a class="btn control-tower-btn" href="/admin/cases/fraudalert/">Alerts</a>
+        <a class="btn control-tower-btn" href="/admin/cases/investigationcase/">Cases</a>
+        <a class="btn control-tower-btn" href="/admin/">Django Admin</a>
+    </div>
+</section>
+
+<section class="kpi-grid">
+    <article class="glass-card reveal">
+        <h3>Total Users</h3>
+        <div class="kpi kpi-count" data-target="{{ users_total }}">0</div>
+    </article>
+    <article class="glass-card reveal">
+        <h3>Analysts</h3>
+        <div class="kpi kpi-count" data-target="{{ analysts_total }}">0</div>
+    </article>
+    <article class="glass-card reveal">
+        <h3>Admins</h3>
+        <div class="kpi kpi-count" data-target="{{ admins_total }}">0</div>
+    </article>
+    <article class="glass-card reveal">
+        <h3>Review Queue</h3>
+        <div class="kpi kpi-count danger" data-target="{{ open_cases }}">0</div>
+    </article>
+</section>
+
+<section class="split-layout">
+    <article class="glass-card reveal">
+        <h3>Active Model Health</h3>
+        {% if active_model %}
+            <p>Active model: <strong>{{ active_model.name }}</strong></p>
+            <p>ROC-AUC {{ active_model.metrics.roc_auc|floatformat:3 }} · PR-AUC {{ active_model.metrics.pr_auc|floatformat:3 }}</p>
+        {% else %}
+            <p>No active model found.</p>
+        {% endif %}
+    </article>
+    <article class="glass-card reveal">
+        <h3>OpenAI Analyst Copilot</h3>
+        <p>Status: <strong>{% if openai_enabled %}Enabled{% else %}Not Configured{% endif %}</strong></p>
+        <p>Model: <strong>{{ openai_model }}</strong></p>
+        <p>Use it from any score detail page to generate an AI investigator brief for analysts.</p>
+    </article>
+    <article class="glass-card reveal">
+        <h3>Action Shortcuts</h3>
+        <ul class="feed">
+            <li><a href="{% url 'dashboard:transactions' %}">Upload and score transaction CSV</a></li>
+            <li><a href="/admin/cases/investigationcase/">Review investigation queue</a></li>
+            <li><a href="/admin/cases/auditlog/">Inspect immutable audit trail</a></li>
+        </ul>
+    </article>
+</section>
+
+<section class="split-layout">
+    <article class="glass-card reveal">
+        <h3>ML Models Used</h3>
+        <div class="ml-stack">
+            {% for item in ml_models_used %}
+                <div class="ml-chip">
+                    <h4>{{ item.name }}</h4>
+                    <p><strong>{{ item.role }}</strong></p>
+                    <p>{{ item.purpose }}</p>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="formula-box">{{ scoring_formula }}</div>
+    </article>
+    <article class="glass-card reveal">
+        <h3>Recent Model Versions</h3>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Status</th>
+                    <th>ROC-AUC</th>
+                    <th>PR-AUC</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for version in model_versions %}
+                    <tr>
+                        <td>{{ version.name }}</td>
+                        <td>{% if version.is_active %}Active{% else %}Inactive{% endif %}</td>
+                        <td>{{ version.metrics.roc_auc|default:"-"|floatformat:3 }}</td>
+                        <td>{{ version.metrics.pr_auc|default:"-"|floatformat:3 }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4">No model versions available.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </article>
+</section>
+
+<section class="glass-card reveal">
+    <h3>Recent Audit Trail</h3>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Time</th>
+                <th>Entity</th>
+                <th>Action</th>
+                <th>Actor</th>
+                <th>ID</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in recent_audits %}
+                <tr>
+                    <td>{{ log.created_at }}</td>
+                    <td>{{ log.entity_type }}</td>
+                    <td>{{ log.action }}</td>
+                    <td>{{ log.actor|default:"system" }}</td>
+                    <td>{{ log.entity_id }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5">No audit events yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

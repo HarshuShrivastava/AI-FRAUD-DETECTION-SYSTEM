@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% load currency %}
+
+{% block title %}Score Detail | AI FRAUD DETECTION SYSTEM{% endblock %}
+
+{% block content %}
+<section class="glass-card reveal">
+    <h2>Score Event #{{ event.id }}</h2>
+    <p><strong>Transaction:</strong> {{ event.transaction.external_id }} ({{ event.transaction.amount|inr }})</p>
+    <p><strong>Risk Band:</strong> <span class="risk-pill {{ event.risk_band|lower }}">{{ event.risk_band }}</span></p>
+    <p><strong>Final Score:</strong> {{ event.final_score|floatformat:3 }}</p>
+    <p><strong>ML:</strong> {{ event.ml_probability|floatformat:3 }} | <strong>Anomaly:</strong> {{ event.anomaly_score|floatformat:3 }} | <strong>Rules:</strong> {{ event.rule_score|floatformat:3 }}</p>
+    <p><strong>Reason Codes:</strong> {{ event.reason_codes|join:", " }}</p>
+    <h3>Top Features</h3>
+    <ul class="feed">
+        {% for k, v in event.top_features.items %}
+            <li>{{ k }}: {{ v }}</li>
+        {% endfor %}
+    </ul>
+    <div class="admin-links">
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" name="rescore" class="btn primary">Re-score</button>
+        </form>
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" name="generate_ai_brief" class="btn ghost" {% if not openai_enabled %}disabled{% endif %}>
+                Generate AI Analyst Brief
+            </button>
+        </form>
+    </div>
+    <p class="muted">OpenAI model: {{ openai_model }}{% if not openai_enabled %} | Add <code>OPENAI_API_KEY</code> in <code>.env</code> to enable this feature.{% endif %}</p>
+</section>
+
+{% if ai_brief %}
+<section class="glass-card reveal">
+    <div class="section-header">
+        <div>
+            <h3>AI Analyst Brief</h3>
+            <p>Generated {{ ai_brief.generated_at }} using {{ ai_brief.model }}</p>
+        </div>
+    </div>
+    <div class="feed">
+        <div style="white-space: pre-wrap; line-height: 1.7;">{{ ai_brief.text }}</div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

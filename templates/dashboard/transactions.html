@@ -1,0 +1,408 @@
+{% extends 'base.html' %}
+{% load currency %}
+
+{% block title %}Transactions | AI FRAUD DETECTION SYSTEM{% endblock %}
+
+{% block content %}
+<section class="split-layout">
+    <article class="glass-card reveal">
+        <h3>CSV Ingestion</h3>
+        <form method="post" enctype="multipart/form-data" class="stack-form">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" name="upload_csv" class="btn primary">Upload and Score</button>
+        </form>
+        <p class="small-text">Required schema: `external_id, customer_id, amount, currency, channel, merchant, merchant_category, state, city, ip_address, device_id, is_international, previous_failed_attempts, status, transaction_time`</p>
+    </article>
+    <article class="glass-card reveal">
+        <h3>Quick Score Studio</h3>
+        <p>Manual simulation, one-click random high/low risk demos, and live score charts are now in a dedicated workspace.</p>
+        <a href="{% url 'dashboard:quick_score' %}" class="btn danger">Open Quick Score</a>
+    </article>
+</section>
+
+<section class="split-layout">
+    <article class="glass-card reveal">
+        <div class="history-headline">
+            <h3>CSV Files For Use</h3>
+            <a class="btn ghost" href="{% url 'dashboard:download_all_sample_csv' %}" download="sample_transactions_bundle.zip">Download All Samples</a>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr><th>File Name</th><th>Path</th><th>Download</th></tr>
+            </thead>
+            <tbody>
+                {% for file in sample_files %}
+                    <tr>
+                        <td>{{ file.name }}</td>
+                        <td><code>{{ file.relative_path }}</code></td>
+                        <td>
+                            <a class="btn ghost" href="{% url 'dashboard:download_sample_csv' file.name %}" download="{{ file.name }}">Download</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="3">No sample CSV files found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="small-text">Use Download to save a copy, then upload it in the CSV Ingestion form.</p>
+    </article>
+    <article class="glass-card reveal">
+        <h3>Last Ingestion Summary</h3>
+        {% if last_ingest_summary %}
+            {% if ai_ingestion_brief %}
+                <div class="glass-card" style="margin-bottom: 0.9rem;">
+                    <div class="history-headline">
+                        <h4>AI Batch Intelligence</h4>
+                        <span class="small-text">{{ ai_ingestion_brief.model }} | {{ ai_ingestion_brief.generated_at }}</span>
+                    </div>
+                    <div class="feed">
+                        <div style="white-space: pre-wrap; line-height: 1.7;">{{ ai_ingestion_brief.text }}</div>
+                    </div>
+                </div>
+            {% elif last_ingest_summary.ai_error %}
+                <p class="small-text danger-text">AI summary unavailable: {{ last_ingest_summary.ai_error }}</p>
+            {% else %}
+                <p class="small-text">AI batch summary is ready when OpenAI is enabled. Model: {{ openai_model }}</p>
+            {% endif %}
+
+            <div class="ingest-summary-grid">
+                <div><strong>Total Rows</strong><span>{{ last_ingest_summary.total_rows }}</span></div>
+                <div><strong>Processed</strong><span>{{ last_ingest_summary.processed_rows }}</span></div>
+                <div><strong>Created</strong><span>{{ last_ingest_summary.created }}</span></div>
+                <div><strong>Updated</strong><span>{{ last_ingest_summary.updated }}</span></div>
+                <div><strong>Failed</strong><span class="danger">{{ last_ingest_summary.failed_rows }}</span></div>
+                <div><strong>Skipped Blank</strong><span>{{ last_ingest_summary.skipped_blank_rows }}</span></div>
+            </div>
+
+            <div class="ingest-summary-grid" style="margin-top: 0.45rem;">
+                <div><strong>Total Money</strong><span>{{ last_ingest_summary.ingested_total_amount|inr }}</span></div>
+                <div><strong>Average Amount</strong><span>{{ last_ingest_summary.ingested_avg_amount|inr }}</span></div>
+                <div><strong>Highest Amount</strong><span>{{ last_ingest_summary.ingested_max_amount|inr }}</span></div>
+                <div><strong>Lowest Amount</strong><span>{{ last_ingest_summary.ingested_min_amount|inr }}</span></div>
+                <div><strong>Unique Customers</strong><span>{{ last_ingest_summary.ingested_unique_customers }}</span></div>
+                <div><strong>Errors Found</strong><span class="danger">{{ last_ingest_summary.error_count }}</span></div>
+            </div>
+
+            {% if last_ingest_summary.uploaded_file_name %}
+                <p class="small-text"><strong>Uploaded File:</strong> {{ last_ingest_summary.uploaded_file_name }} ({{ last_ingest_summary.uploaded_file_size|filesizeformat }})</p>
+                <p class="small-text"><strong>Uploaded At:</strong> {{ last_ingest_summary.uploaded_at }}</p>
+            {% endif %}
+            {% if last_ingest_summary.unknown_columns %}
+                <p class="small-text">Ignored columns: {{ last_ingest_summary.unknown_columns|join:", " }}</p>
+            {% endif %}
+
+            {% if last_ingest_summary.status_breakdown %}
+                <h4 style="margin:0.5rem 0 0.25rem;">Status Breakdown</h4>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Status</th>
+                            <th>Count</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in last_ingest_summary.status_breakdown %}
+                            <tr>
+                                <td>{{ s.label }}</td>
+                                <td>{{ s.count }}</td>
+                                <td>{{ s.amount|inr }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+
+            {% if last_ingest_summary.channel_breakdown %}
+                <h4 style="margin:0.5rem 0 0.25rem;">Channel Breakdown</h4>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Channel</th>
+                            <th>Count</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in last_ingest_summary.channel_breakdown %}
+                            <tr>
+                                <td>{{ c.label }}</td>
+                                <td>{{ c.count }}</td>
+                                <td>{{ c.amount|inr }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+
+            {% if last_ingest_summary.risk_breakdown %}
+                <h4 style="margin:0.5rem 0 0.25rem;">Risk Breakdown</h4>
+                <div class="ingest-summary-grid">
+                    {% for r in last_ingest_summary.risk_breakdown %}
+                        <div><strong>{{ r.label }}</strong><span>{{ r.count }}</span></div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            {% if last_ingest_summary.top_merchants %}
+                <h4 style="margin:0.5rem 0 0.25rem;">Top Merchants by Amount</h4>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Merchant</th>
+                            <th>Count</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in last_ingest_summary.top_merchants %}
+                            <tr>
+                                <td>{{ m.merchant }}</td>
+                                <td>{{ m.count }}</td>
+                                <td>{{ m.amount|inr }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+
+            {% if last_ingest_summary.rows_preview %}
+                <h4 style="margin:0.5rem 0 0.25rem;">Processed Rows Preview ({{ last_ingest_summary.rows_count }})</h4>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>CSV Row</th>
+                            <th>External ID</th>
+                            <th>Transaction ID</th>
+                            <th>Risk Band</th>
+                            <th>AI Detail</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in last_ingest_summary.rows_preview %}
+                            <tr>
+                                <td>{{ row.row }}</td>
+                                <td><code>{{ row.external_id }}</code></td>
+                                <td>{{ row.transaction_id }}</td>
+                                <td>
+                                    <span class="risk-pill {{ row.risk_band|lower|default:'medium' }}">{{ row.risk_band|default:'N/A' }}</span>
+                                </td>
+                                <td>
+                                    {% if row.score_event_id %}
+                                        <a class="btn ghost" href="{% url 'dashboard:score_detail' row.score_event_id %}">Open AI Detail</a>
+                                    {% else %}
+                                        <span class="small-text">Not scored</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% if last_ingest_summary.rows_count > last_ingest_summary.rows_preview|length %}
+                    <p class="small-text">Showing first {{ last_ingest_summary.rows_preview|length }} processed rows.</p>
+                {% endif %}
+            {% endif %}
+            {% if last_ingest_summary.errors_preview %}
+                <h4 style="margin:0.5rem 0 0.25rem;">Failed Row Details ({{ last_ingest_summary.error_count }})</h4>
+                <ul class="feed">
+                    {% for e in last_ingest_summary.errors_preview %}
+                        <li>{{ e }}</li>
+                    {% endfor %}
+                </ul>
+                {% if last_ingest_summary.error_count > last_ingest_summary.errors_preview|length %}
+                    <p class="small-text">Showing first {{ last_ingest_summary.errors_preview|length }} errors.</p>
+                {% endif %}
+            {% endif %}
+        {% else %}
+            <p>No ingestion run yet. Upload a CSV and this section will show full details.</p>
+        {% endif %}
+    </article>
+</section>
+
+<section class="glass-card reveal">
+    <div class="history-headline">
+        <h3>CSV Upload History</h3>
+        <span class="small-text">Persistent upload runs stored in Django and linked to scored CSV events.</span>
+    </div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>File</th>
+                <th>Uploaded By</th>
+                <th>Processed</th>
+                <th>Failed</th>
+                <th>Total Amount</th>
+                <th>Time</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for run in csv_ingestion_history %}
+                <tr>
+                    <td><code>{{ run.file_name }}</code></td>
+                    <td>{{ run.uploaded_by.username|default:"system" }}</td>
+                    <td>{{ run.processed_rows }}</td>
+                    <td class="danger">{{ run.failed_rows }}</td>
+                    <td>{{ run.ingested_total_amount|inr }}</td>
+                    <td>{{ run.created_at|date:"d M Y H:i" }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6">No CSV upload history available yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="glass-card reveal">
+    <div class="history-headline">
+        <h3>Transactions Workspace</h3>
+        <a class="btn ghost" href="{% url 'dashboard:transactions_export' %}{% if tx_query_string %}?{{ tx_query_string }}{% endif %}">Download Transactions CSV</a>
+    </div>
+
+
+    {% if last_ingest_summary %}
+        <div class="ingest-summary-grid" style="margin-top: 0.45rem;">
+            <div><strong>Last Upload</strong><span>{{ last_ingest_summary.uploaded_file_name|default:'-' }}</span></div>
+            <div><strong>Last Upload Money</strong><span>{{ last_ingest_summary.ingested_total_amount|inr }}</span></div>
+            <div><strong>Last Upload Rows</strong><span>{{ last_ingest_summary.processed_rows }}</span></div>
+            <div><strong>Last Upload Failed</strong><span class="danger">{{ last_ingest_summary.failed_rows }}</span></div>
+            <div><strong>Last Upload Customers</strong><span>{{ last_ingest_summary.ingested_unique_customers }}</span></div>
+            <div><strong>Last Upload Time</strong><span>{{ last_ingest_summary.uploaded_at }}</span></div>
+        </div>
+    {% endif %}
+
+    <form method="get" class="history-filter-bar">
+        <label>
+            Search
+            <input type="text" name="q" value="{{ tx_filters.q }}" placeholder="External ID / Customer / Merchant">
+        </label>
+        <label>
+            Channel
+            <select name="channel">
+                <option value="">All</option>
+                <option value="UPI" {% if tx_filters.channel == 'UPI' %}selected{% endif %}>UPI</option>
+                <option value="CARD" {% if tx_filters.channel == 'CARD' %}selected{% endif %}>CARD</option>
+                <option value="NETBANKING" {% if tx_filters.channel == 'NETBANKING' %}selected{% endif %}>NETBANKING</option>
+                <option value="WALLET" {% if tx_filters.channel == 'WALLET' %}selected{% endif %}>WALLET</option>
+            </select>
+        </label>
+        <label>
+            Status
+            <select name="status">
+                <option value="">All</option>
+                <option value="PENDING" {% if tx_filters.status == 'PENDING' %}selected{% endif %}>PENDING</option>
+                <option value="SUCCESS" {% if tx_filters.status == 'SUCCESS' %}selected{% endif %}>SUCCESS</option>
+                <option value="FAILED" {% if tx_filters.status == 'FAILED' %}selected{% endif %}>FAILED</option>
+            </select>
+        </label>
+        <label>
+            Sort
+            <select name="sort">
+                <option value="new" {% if tx_filters.sort == 'new' %}selected{% endif %}>Newest First</option>
+                <option value="old" {% if tx_filters.sort == 'old' %}selected{% endif %}>Oldest First</option>
+            </select>
+        </label>
+        <button type="submit" class="btn primary">Apply Filters</button>
+        <a class="btn ghost" href="{% url 'dashboard:transactions' %}">Reset</a>
+    </form>
+
+    <div class="ingest-summary-grid" style="margin-top: 0.7rem;">
+        <div><strong>Filtered Rows</strong><span>{{ tx_total_count }}</span></div>
+        <div><strong>Total Volume</strong><span>{{ tx_total_volume|inr }}</span></div>
+        <div><strong>Avg Amount</strong><span>{{ tx_avg_amount|inr }}</span></div>
+        <div><strong>Pending</strong><span>{{ tx_pending_count }}</span></div>
+        <div><strong>Success</strong><span>{{ tx_success_count }}</span></div>
+        <div><strong>Failed</strong><span class="danger">{{ tx_failed_count }}</span></div>
+    </div>
+
+    <div style="overflow-x:auto; margin-top: 0.7rem;">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>External ID</th>
+                    <th>Customer</th>
+                    <th>Amount</th>
+                    <th>Currency</th>
+                    <th>Channel</th>
+                    <th>Merchant</th>
+                    <th>Category</th>
+                    <th>Location</th>
+                    <th>IP Address</th>
+                    <th>Device</th>
+                    <th>International</th>
+                    <th>Failed Attempts</th>
+                    <th>Status</th>
+                    <th>Fraud Label</th>
+                    <th>AI Detail</th>
+                    <th>Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for txn in transactions %}
+                    <tr>
+                        <td><code>{{ txn.external_id }}</code></td>
+                        <td>
+                            <div>{{ txn.customer_name|default:'-' }}</div>
+                            <div class="history-id">{{ txn.customer_id }}</div>
+                        </td>
+                        <td>{{ txn.amount|inr }}</td>
+                        <td>{{ txn.currency }}</td>
+                        <td>{{ txn.channel }}</td>
+                        <td>{{ txn.merchant|default:'-' }}</td>
+                        <td>{{ txn.merchant_category|default:'-' }}</td>
+                        <td>{{ txn.city|default:'-' }}, {{ txn.state|default:'-' }}</td>
+                        <td>{{ txn.ip_address|default:'-' }}</td>
+                        <td>{{ txn.device_id|default:'-' }}</td>
+                        <td>
+                            <span class="risk-pill {% if txn.is_international %}high{% else %}low{% endif %}">
+                                {% if txn.is_international %}Yes{% else %}No{% endif %}
+                            </span>
+                        </td>
+                        <td>{{ txn.previous_failed_attempts }}</td>
+                        <td>
+                            <span class="risk-pill {% if txn.status == 'SUCCESS' %}low{% elif txn.status == 'PENDING' %}medium{% else %}high{% endif %}">
+                                {{ txn.status }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if txn.label_is_fraud == True %}
+                                <span class="risk-pill high">Fraud</span>
+                            {% elif txn.label_is_fraud == False %}
+                                <span class="risk-pill low">Legit</span>
+                            {% else %}
+                                <span class="risk-pill medium">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% with latest_score=txn.scores.first %}
+                                {% if latest_score %}
+                                    <a class="btn ghost" href="{% url 'dashboard:score_detail' latest_score.id %}">AI Detail</a>
+                                {% else %}
+                                    <span class="small-text">No score</span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td>{{ txn.transaction_time|date:"d M Y H:i" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="16">No transactions found for current filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj and page_obj.paginator.num_pages > 1 %}
+        <div class="history-headline" style="margin-top: 0.7rem;">
+            <div class="small-text">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</div>
+            <div class="auth-links">
+                {% if page_obj.has_previous %}
+                    <a class="btn ghost" href="?{% if tx_query_string %}{{ tx_query_string }}&{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+                {% endif %}
+                {% if page_obj.has_next %}
+                    <a class="btn ghost" href="?{% if tx_query_string %}{{ tx_query_string }}&{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

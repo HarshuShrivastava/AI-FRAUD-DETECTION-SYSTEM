@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}Case {{ case.case_reference }} | AI FRAUD DETECTION SYSTEM{% endblock %}
+
+{% block content %}
+<section class="split-layout">
+    <article class="glass-card reveal">
+        <h2>{{ case.case_reference }}</h2>
+        <p><strong>Transaction:</strong> {{ case.alert.transaction.external_id }}</p>
+        <p><strong>Alert Severity:</strong> {{ case.alert.severity }}</p>
+        {% if can_operate %}
+            <form method="post" class="stack-form">
+                {% csrf_token %}
+                <label>Status
+                    <select name="status">
+                        {% for value, label in status_choices %}
+                            <option value="{{ value }}" {% if case.status == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label>Priority
+                    <select name="priority">
+                        {% for value, label in priority_choices %}
+                            <option value="{{ value }}" {% if case.priority == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label>Resolution Outcome
+                    <select name="resolution_outcome">
+                        <option value="">-</option>
+                        {% for value, label in outcome_choices %}
+                            <option value="{{ value }}" {% if case.resolution_outcome == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label>Evidence Summary
+                    <textarea name="evidence_summary" rows="5">{{ case.evidence_summary }}</textarea>
+                </label>
+                <button class="btn primary" type="submit">Update Case</button>
+            </form>
+        {% else %}
+            <p class="small-text">Read-only view. Sign in to update this case.</p>
+            <a class="btn ghost" href="{% url 'accounts:login' %}">Login to manage</a>
+        {% endif %}
+    </article>
+    <article class="glass-card reveal">
+        <h3>Case Notes</h3>
+        {% if can_operate %}
+            <form method="post" class="stack-form">
+                {% csrf_token %}
+                <textarea name="note" rows="4" placeholder="Add investigation notes..." required></textarea>
+                <button type="submit" name="add_note" class="btn ghost">Add Note</button>
+            </form>
+        {% endif %}
+        <ul class="feed">
+            {% for note in notes %}
+                <li>
+                    <strong>{{ note.author|default:"Unknown" }}:</strong>
+                    {{ note.body }}
+                    <div class="small-text">{{ note.created_at }}</div>
+                </li>
+            {% empty %}
+                <li>No notes yet.</li>
+            {% endfor %}
+        </ul>
+    </article>
+</section>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block title %}User Registration | AI FRAUD DETECTION SYSTEM{% endblock %}
+
+{% block content %}
+<section class="auth-shell">
+    <div class="glass-card auth-card reveal auth-card-narrow">
+        <h1>User Registration</h1>
+        <p>Create your analyst user account to access fraud dashboard and scoring tools.</p>
+        <form method="post" class="stack-form">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {{ form.username.errors }}
+            <label>Username {{ form.username }}</label>
+            <div class="small-text">{{ form.username.help_text }}</div>
+            {{ form.first_name.errors }}
+            <label>First Name {{ form.first_name }}</label>
+            {{ form.last_name.errors }}
+            <label>Last Name {{ form.last_name }}</label>
+            {{ form.email.errors }}
+            <label>Email {{ form.email }}</label>
+            {{ form.password1.errors }}
+            <label>Password {{ form.password1 }}</label>
+            <div class="small-text">{{ form.password1.help_text }}</div>
+            {{ form.password2.errors }}
+            <label>Confirm Password {{ form.password2 }}</label>
+            <div class="small-text">{{ form.password2.help_text }}</div>
+            <button type="submit" class="btn primary">Register User</button>
+        </form>
+        <div class="auth-links">
+            <a class="btn ghost" href="{% url 'accounts:login' %}">Back to User Login</a>
+            <a class="btn" href="{% url 'accounts:admin_login' %}">Admin Section</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

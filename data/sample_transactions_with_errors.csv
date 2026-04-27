@@ -1,0 +1,6 @@
+external_id,customer_id,customer_name,amount,currency,channel,merchant,merchant_category,state,city,ip_address,device_id,is_international,previous_failed_attempts,status,transaction_time,label_is_fraud
+TXN-ERR-0001,CUST-ERR-901,Demo One,1800.00,INR,UPI,FreshBasket,GROCERY,Maharashtra,Mumbai,10.44.2.1,DEV-ERR-01,0,0,SUCCESS,2026-03-04T10:20:00+05:30,0
+TXN-ERR-0002,CUST-ERR-902,Demo Two,-550.00,INR,CARD,MegaCart,E_COMMERCE,Delhi,New Delhi,10.44.2.2,DEV-ERR-02,0,0,SUCCESS,2026-03-04T11:20:00+05:30,0
+TXN-ERR-0003,CUST-ERR-903,Demo Three,3400.00,USD,UPI,PowerBill,UTILITY,Karnataka,Bengaluru,10.44.2.3,DEV-ERR-03,0,0,SUCCESS,2026-03-04T12:20:00+05:30,0
+TXN-ERR-0004,CUST-ERR-904,Demo Four,12200.00,INR,BANK,TravelSetGo,TRAVEL,Telangana,Hyderabad,10.44.2.4,DEV-ERR-04,0,2,PENDING,2026-03-04T13:20:00+05:30,1
+TXN-ERR-0005,CUST-ERR-905,Demo Five,8900.00,INR,CARD,CryptoHub,CRYPTO,Tamil Nadu,Chennai,10.44.2.5,DEV-ERR-05,1,5,PENDING,2026-03-04T14:20:00+05:30,1

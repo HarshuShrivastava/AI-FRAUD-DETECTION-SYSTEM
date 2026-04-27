@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}Cases | AI FRAUD DETECTION SYSTEM{% endblock %}
+
+{% block content %}
+<section class="glass-card reveal">
+    <div class="dash-head">
+        <p class="dash-eyebrow">Investigation Queue</p>
+        <h2>Investigation Cases</h2>
+    </div>
+    <div class="dash-mini-grid">
+        <div class="mini-kpi"><span>Total</span><strong>{{ summary.total }}</strong></div>
+        <div class="mini-kpi"><span>Open</span><strong>{{ summary.open }}</strong></div>
+        <div class="mini-kpi danger"><span>In Progress</span><strong>{{ summary.in_progress }}</strong></div>
+        <div class="mini-kpi"><span>Under Review</span><strong>{{ summary.under_review }}</strong></div>
+    </div>
+    <form method="get" class="inline-form">
+        <label>Status
+            <select name="status">
+                <option value="">All</option>
+                {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Priority
+            <select name="priority">
+                <option value="">All</option>
+                {% for value, label in priority_choices %}
+                    <option value="{{ value }}" {% if priority_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Search
+            <input type="text" name="q" value="{{ search_query }}" placeholder="Case Ref / Txn / Customer">
+        </label>
+        <button class="btn ghost" type="submit">Apply</button>
+        <a class="btn" href="{% url 'cases:list' %}">Reset</a>
+    </form>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Case Ref</th>
+                <th>Transaction</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Assigned</th>
+                <th>Opened</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for case in cases %}
+                <tr>
+                    <td><a href="{% url 'cases:detail' case.id %}">{{ case.case_reference }}</a></td>
+                    <td>{{ case.alert.transaction.external_id }}</td>
+                    <td>{{ case.priority }}</td>
+                    <td>{{ case.status }}</td>
+                    <td>{{ case.assigned_to|default:"-" }}</td>
+                    <td>{{ case.opened_at }}</td>
+                    <td>
+                        {% if can_operate %}
+                            <form method="post" class="inline-form">
+                                {% csrf_token %}
+                                <input type="hidden" name="case_id" value="{{ case.id }}">
+                                <button class="btn ghost" type="submit" name="action" value="assign_me">Assign</button>
+                                <button class="btn ghost" type="submit" name="action" value="start">Start</button>
+                                <button class="btn ghost" type="submit" name="action" value="review">Review</button>
+                                {% if case.status == 'resolved' or case.status == 'closed' %}
+                                    <button class="btn ghost" type="submit" name="action" value="reopen">Reopen</button>
+                                {% else %}
+                                    <button class="btn danger" type="submit" name="action" value="resolve">Resolve</button>
+                                {% endif %}
+                            </form>
+                        {% else %}
+                            <a class="btn ghost" href="{% url 'accounts:login' %}">Login to manage</a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7">No cases found for current filters.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

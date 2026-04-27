@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Login | AI FRAUD DETECTION SYSTEM{% endblock %}
+
+{% block content %}
+<section class="auth-shell">
+    <div class="glass-card auth-card reveal auth-card-narrow">
+        <h1>Admin Login</h1>
+        <p>Use admin credentials to access the admin control section.</p>
+        <form method="post" class="stack-form">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {{ form.username.errors }}
+            <label>Admin Username {{ form.username }}</label>
+            {{ form.password.errors }}
+            <label>Admin Password {{ form.password }}</label>
+            <button type="submit" class="btn danger">Sign In as Admin</button>
+        </form>
+        <div class="auth-links">
+            <a class="btn ghost" href="{% url 'accounts:login' %}">Back to User Login</a>
+            <a class="btn ghost" href="/admin/">Django Admin</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

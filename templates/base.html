@@ -1,0 +1,54 @@
+{% load static %}
+<!doctype html>
+<html lang="en" data-theme="{{ ui_theme|default:'dark' }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}AI FRAUD DETECTION SYSTEM{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20260425c">
+    <script defer src="{% static 'js/app.js' %}?v=20260417c"></script>
+</head>
+<body>
+<div class="background-layer"></div>
+<div class="orb orb-a"></div>
+<div class="orb orb-b"></div>
+<header class="app-header">
+    <div class="brand">AI FRAUD DETECTION</div>
+    <nav class="nav-links">
+        <a href="{% url 'dashboard:home' %}">Dashboard</a>
+        <a href="{% url 'dashboard:transactions' %}">Transactions</a>
+        <a href="{% url 'dashboard:quick_score' %}">Quick Score</a>
+        <a href="{% url 'dashboard:quick_score_history' %}">Score History</a>
+        {% if user.is_authenticated %}
+            {% if user.role == 'admin' or user.is_superuser %}
+                <a href="{% url 'dashboard:admin_panel' %}">Admin Panel</a>
+            {% endif %}
+        {% endif %}
+    </nav>
+    {% if user.is_authenticated %}
+        <div class="header-actions">
+            <div id="liveTimePanel" class="live-time-panel"></div>
+            <button id="timeToggle" class="btn ghost toggle-btn">Clock</button>
+            <button id="themeToggle" class="btn ghost toggle-btn">Theme</button>
+            <a href="{% url 'accounts:logout' %}" class="btn">Logout</a>
+        </div>
+    {% else %}
+        <div class="header-actions">
+            <a href="{% url 'accounts:login' %}" class="btn">Login</a>
+            <a href="{% url 'accounts:register' %}" class="btn ghost">Register</a>
+        </div>
+    {% endif %}
+</header>
+
+<main class="app-main">
+    {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+                <div class="msg {{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+</main>
+</body>
+</html>

@@ -1,0 +1,274 @@
+{% extends 'base.html' %}
+{% load currency %}
+
+{% block title %}Quick Score History | AI FRAUD DETECTION SYSTEM{% endblock %}
+
+{% block content %}
+<section class="quick-hero glass-card reveal">
+    <h1 class="quick-title">Scoring History View</h1>
+    <p>History board for CSV uploads, Quick Score, and API scoring events.</p>
+    <div class="history-headline">
+        <a class="btn primary" href="{% url 'dashboard:quick_score' %}">Back To Quick Score</a>
+    </div>
+</section>
+
+<section class="glass-card reveal">
+    <form method="get" class="history-filter-bar">
+        <label>Risk
+            <select name="risk">
+                <option value="">All</option>
+                <option value="Low" {% if filters.risk == 'Low' %}selected{% endif %}>Low</option>
+                <option value="Medium" {% if filters.risk == 'Medium' %}selected{% endif %}>Medium</option>
+                <option value="High" {% if filters.risk == 'High' %}selected{% endif %}>High</option>
+                <option value="Critical" {% if filters.risk == 'Critical' %}selected{% endif %}>Critical</option>
+            </select>
+        </label>
+        <label>Channel
+            <select name="channel">
+                <option value="">All</option>
+                <option value="UPI" {% if filters.channel == 'UPI' %}selected{% endif %}>UPI</option>
+                <option value="CARD" {% if filters.channel == 'CARD' %}selected{% endif %}>CARD</option>
+                <option value="NETBANKING" {% if filters.channel == 'NETBANKING' %}selected{% endif %}>NETBANKING</option>
+                <option value="WALLET" {% if filters.channel == 'WALLET' %}selected{% endif %}>WALLET</option>
+            </select>
+        </label>
+        <label>Source
+            <select name="source">
+                <option value="">All</option>
+                <option value="csv_upload" {% if filters.source == 'csv_upload' %}selected{% endif %}>CSV Upload</option>
+                <option value="quick_score" {% if filters.source == 'quick_score' %}selected{% endif %}>Quick Score</option>
+                <option value="api" {% if filters.source == 'api' %}selected{% endif %}>API</option>
+            </select>
+        </label>
+        <label>Search
+            <input type="text" name="q" value="{{ filters.q }}" placeholder="Customer ID / Name / TXN ID">
+        </label>
+        <button class="btn ghost" type="submit">Apply Filters</button>
+        <a class="btn primary" href="{% url 'dashboard:quick_score_history_export' %}?risk={{ filters.risk|urlencode }}&channel={{ filters.channel|urlencode }}&source={{ filters.source|urlencode }}&q={{ filters.q|urlencode }}">Export CSV</a>
+        <a class="btn" href="{% url 'dashboard:quick_score_history' %}">Reset</a>
+    </form>
+</section>
+
+<section class="glass-card reveal">
+    <h3>Source Summary</h3>
+    <div class="ingest-summary-grid">
+        <div><strong>CSV Upload</strong><span>{{ source_counts.csv_upload }}</span></div>
+        <div><strong>Quick Score</strong><span>{{ source_counts.quick_score }}</span></div>
+        <div><strong>API</strong><span>{{ source_counts.api }}</span></div>
+    </div>
+</section>
+
+<section class="glass-card reveal">
+    <h3>CSV File History</h3>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>File</th>
+                <th>Uploaded By</th>
+                <th>Processed</th>
+                <th>Failed</th>
+                <th>Total Amount</th>
+                <th>Time</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for run in csv_ingestion_runs %}
+                <tr>
+                    <td><code>{{ run.file_name }}</code></td>
+                    <td>{{ run.uploaded_by.username|default:"system" }}</td>
+                    <td>{{ run.processed_rows }}</td>
+                    <td class="danger">{{ run.failed_rows }}</td>
+                    <td>{{ run.ingested_total_amount|inr }}</td>
+                    <td>{{ run.created_at|date:"d M Y H:i" }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6">No CSV file history found.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="glass-card reveal">
+    <h3 class="history-section-title">Quick Score History</h3>
+    <div class="history-list">
+        {% for event in quick_score_history %}
+            <article class="history-item history-{{ event.risk_band|lower }}">
+                <div class="history-head">
+                    <div>
+                        <div class="history-name">{{ event.transaction.customer_name|default:event.transaction.customer_id }}</div>
+                        <div class="history-id">{{ event.transaction.external_id }}</div>
+                    </div>
+                    <span class="risk-pill {{ event.risk_band|lower }}">{{ event.risk_band }}</span>
+                </div>
+                <div class="history-meta">
+                    <span>{{ event.transaction.amount|inr }}</span>
+                    <span>{{ event.transaction.channel }}</span>
+                    <span>{{ event.scored_at|date:"d M Y H:i" }}</span>
+                </div>
+                {% widthratio event.final_score 1 100 as pct %}
+                <div class="score-meter">
+                    <div class="score-fill" style="width: {{ pct }}%;"></div>
+                </div>
+                <div class="history-score">Score {{ event.final_score|floatformat:3 }}</div>
+                <div style="margin-top:0.65rem;">
+                    <a class="btn ghost" href="{% url 'dashboard:score_detail' event.id %}">AI Detail</a>
+                </div>
+            </article>
+        {% empty %}
+            <div class="history-empty">No quick score history found.</div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="glass-card reveal">
+    <h3 class="history-section-title high">High & Critical History</h3>
+    <div class="history-list">
+        {% for event in high_priority_history %}
+            <article class="history-item history-{{ event.risk_band|lower }}">
+                <div class="history-head">
+                    <div>
+                        <div class="history-name">{{ event.transaction.customer_name|default:event.transaction.customer_id }}</div>
+                        <div class="history-id">{{ event.transaction.external_id }}</div>
+                    </div>
+                    <span class="risk-pill {{ event.risk_band|lower }}">{{ event.risk_band }}</span>
+                </div>
+                <div class="history-meta">
+                    <span>{{ event.transaction.amount|inr }}</span>
+                    <span>{{ event.transaction.channel }}</span>
+                    <span>{{ event.get_ingest_source_display }}</span>
+                    <span>{{ event.scored_at|date:"d M Y H:i" }}</span>
+                </div>
+                {% widthratio event.final_score 1 100 as pct %}
+                <div class="score-meter">
+                    <div class="score-fill" style="width: {{ pct }}%;"></div>
+                </div>
+                <div class="history-score">Score {{ event.final_score|floatformat:3 }}</div>
+                <div style="margin-top:0.65rem;">
+                    <a class="btn ghost" href="{% url 'dashboard:score_detail' event.id %}">AI Detail</a>
+                </div>
+            </article>
+        {% empty %}
+            <div class="history-empty">No high-priority items found.</div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="glass-card reveal">
+    <h3 class="history-section-title low">Other History (Low & Medium)</h3>
+    <div class="history-list">
+        {% for event in other_history %}
+            <article class="history-item history-{{ event.risk_band|lower }}">
+                <div class="history-head">
+                    <div>
+                        <div class="history-name">{{ event.transaction.customer_name|default:event.transaction.customer_id }}</div>
+                        <div class="history-id">{{ event.transaction.external_id }}</div>
+                    </div>
+                    <span class="risk-pill {{ event.risk_band|lower }}">{{ event.risk_band }}</span>
+                </div>
+                <div class="history-meta">
+                    <span>{{ event.transaction.amount|inr }}</span>
+                    <span>{{ event.transaction.channel }}</span>
+                    <span>{{ event.get_ingest_source_display }}</span>
+                    <span>{{ event.scored_at|date:"d M Y H:i" }}</span>
+                </div>
+                {% widthratio event.final_score 1 100 as pct %}
+                <div class="score-meter">
+                    <div class="score-fill" style="width: {{ pct }}%;"></div>
+                </div>
+                <div class="history-score">Score {{ event.final_score|floatformat:3 }}</div>
+                <div style="margin-top:0.65rem;">
+                    <a class="btn ghost" href="{% url 'dashboard:score_detail' event.id %}">AI Detail</a>
+                </div>
+            </article>
+        {% empty %}
+            <div class="history-empty">No low/medium items found.</div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="glass-card reveal">
+    <h3 class="history-section-title">CSV Upload History</h3>
+    <div class="history-list">
+        {% for event in csv_history %}
+            <article class="history-item history-{{ event.risk_band|lower }}">
+                <div class="history-head">
+                    <div>
+                        <div class="history-name">{{ event.transaction.customer_name|default:event.transaction.customer_id }}</div>
+                        <div class="history-id">{{ event.transaction.external_id }}</div>
+                    </div>
+                    <span class="risk-pill {{ event.risk_band|lower }}">{{ event.risk_band }}</span>
+                </div>
+                <div class="history-meta">
+                    <span>{{ event.transaction.amount|inr }}</span>
+                    <span>{{ event.transaction.channel }}</span>
+                    {% if event.csv_ingestion_run %}
+                        <span>{{ event.csv_ingestion_run.file_name }}</span>
+                    {% endif %}
+                    <span>{{ event.scored_at|date:"d M Y H:i" }}</span>
+                </div>
+                {% widthratio event.final_score 1 100 as pct %}
+                <div class="score-meter">
+                    <div class="score-fill" style="width: {{ pct }}%;"></div>
+                </div>
+                <div class="history-score">Score {{ event.final_score|floatformat:3 }}</div>
+                <div style="margin-top:0.65rem;">
+                    <a class="btn ghost" href="{% url 'dashboard:score_detail' event.id %}">AI Detail</a>
+                </div>
+            </article>
+        {% empty %}
+            <div class="history-empty">No CSV upload history found.</div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="glass-card reveal">
+    <div class="history-headline">
+        <h3>Previous History</h3>
+        <span class="small-text">Longer record across CSV uploads, quick score, and API scoring.</span>
+    </div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Transaction</th>
+                <th>Customer</th>
+                <th>Source</th>
+                <th>File</th>
+                <th>Risk</th>
+                <th>Score</th>
+                <th>Time</th>
+                <th>Detail</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for event in history_page %}
+                <tr>
+                    <td><code>{{ event.transaction.external_id }}</code></td>
+                    <td>{{ event.transaction.customer_name|default:event.transaction.customer_id }}</td>
+                    <td>{{ event.get_ingest_source_display }}</td>
+                    <td>{{ event.csv_ingestion_run.file_name|default:"-" }}</td>
+                    <td><span class="risk-pill {{ event.risk_band|lower }}">{{ event.risk_band }}</span></td>
+                    <td>{{ event.final_score|floatformat:3 }}</td>
+                    <td>{{ event.scored_at|date:"d M Y H:i" }}</td>
+                    <td><a class="btn ghost" href="{% url 'dashboard:score_detail' event.id %}">AI Detail</a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="8">No previous history found.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if history_page and history_page.paginator.num_pages > 1 %}
+        <div class="history-headline" style="margin-top: 0.7rem;">
+            <div class="small-text">Page {{ history_page.number }} of {{ history_page.paginator.num_pages }}</div>
+            <div class="auth-links">
+                {% if history_page.has_previous %}
+                    <a class="btn ghost" href="?{% if history_query_string %}{{ history_query_string }}&{% endif %}page={{ history_page.previous_page_number }}">Previous</a>
+                {% endif %}
+                {% if history_page.has_next %}
+                    <a class="btn ghost" href="?{% if history_query_string %}{{ history_query_string }}&{% endif %}page={{ history_page.next_page_number }}">Next</a>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

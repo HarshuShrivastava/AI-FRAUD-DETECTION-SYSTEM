@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+{% load currency %}
+
+{% block title %}Dashboard | AI FRAUD DETECTION SYSTEM{% endblock %}
+
+{% block content %}
+<section class="glass-card reveal dash-top">
+    <div class="dash-head">
+        <p class="dash-eyebrow">Realtime Risk Operations</p>
+        <h1 class="quick-title">Fraud Command Dashboard</h1>
+        <p class="dash-subtitle">Monitor fraud signals, score quality, and investigation velocity from one control surface.</p>
+        <div class="hero-actions">
+            <a class="btn dashboard-hero-btn" href="{% url 'dashboard:quick_score' %}">Quick Score</a>
+            <a class="btn dashboard-hero-btn" href="{% url 'dashboard:quick_score_history' %}">History</a>
+            <a class="btn dashboard-hero-btn" href="{% url 'dashboard:transactions' %}">Upload CSV</a>
+            <button id="liveModeToggle" class="btn dashboard-hero-btn">Live Mode OFF</button>
+        </div>
+    </div>
+    <div class="dash-mini-grid">
+        <div class="mini-kpi">
+            <span>Scored Events</span>
+            <strong class="kpi-count" data-target="{{ scored_count }}">0</strong>
+        </div>
+        <div class="mini-kpi danger">
+            <span>High/Critical</span>
+            <strong class="kpi-count" data-target="{{ high_risk_count }}">0</strong>
+        </div>
+        <div class="mini-kpi">
+            <span>Review Queue</span>
+            <strong class="kpi-count" data-target="{{ open_cases }}">0</strong>
+        </div>
+    </div>
+</section>
+
+<section class="kpi-grid dashboard-kpi-grid">
+    <article class="glass-card reveal kpi-card">
+        <h3>Total Transactions</h3>
+        <div class="kpi kpi-count" data-target="{{ total_transactions }}">0</div>
+    </article>
+    <article class="glass-card reveal kpi-card">
+        <h3>Transaction Volume</h3>
+        <div class="kpi">{{ total_volume|inr }}</div>
+    </article>
+    <article class="glass-card reveal kpi-card">
+        <h3>High/Critical Risks</h3>
+        <div class="kpi kpi-count danger" data-target="{{ high_risk_count }}">0</div>
+    </article>
+    <article class="glass-card reveal kpi-card">
+        <h3>Review Queue</h3>
+        <div class="kpi kpi-count" data-target="{{ open_cases }}">0</div>
+    </article>
+</section>
+
+<section class="chart-layout dashboard-grid-main">
+    <article class="glass-card reveal chart-primary">
+        <div class="chart-head">
+            <h3>Fraud Activity Timeline</h3>
+            <div class="range-switch" id="riskRangeSwitch">
+                <button type="button" class="range-btn active" data-days="7">7D</button>
+                <button type="button" class="range-btn" data-days="14">14D</button>
+                <button type="button" class="range-btn" data-days="30">30D</button>
+            </div>
+        </div>
+        <canvas id="riskChart"></canvas>
+    </article>
+    <article class="glass-card reveal model-card">
+        <h3>Active Model Snapshot</h3>
+        {% if active_model %}
+            <p><strong>{{ active_model.name }}</strong></p>
+            <div class="metric-list">
+                <p>ROC-AUC <strong>{{ active_model.metrics.roc_auc|floatformat:3 }}</strong></p>
+                <p>PR-AUC <strong>{{ active_model.metrics.pr_auc|floatformat:3 }}</strong></p>
+                <p>Trained rows <strong>{{ active_model.metrics.sample_size }}</strong></p>
+            </div>
+        {% else %}
+            <p>No model active. Run `python manage.py train_model`.</p>
+        {% endif %}
+        <canvas id="riskBandChart"></canvas>
+    </article>
+</section>
+
+<section class="graph-grid dashboard-grid-secondary">
+    <article class="glass-card reveal chart-secondary">
+        <h3>Channel Risk Distribution</h3>
+        <canvas id="channelRiskChart"></canvas>
+    </article>
+    <article class="glass-card reveal throughput-card">
+        <h3>Scoring Throughput</h3>
+        <div class="stat-line"><span>Total scored</span><strong>{{ scored_count }}</strong></div>
+        <div class="stat-line"><span>High/Critical</span><strong class="danger">{{ high_risk_count }}</strong></div>
+        <div class="stat-line"><span>Review queue</span><strong>{{ open_cases }}</strong></div>
+        <p class="small-text">Compare risky share per payment channel to prioritize monitoring controls.</p>
+    </article>
+</section>
+
+<section class="split-layout dashboard-grid-footer">
+    <article class="glass-card reveal">
+        <h3>Channel Stats</h3>
+        <table class="data-table">
+            <thead>
+                <tr><th>Channel</th><th>Count</th><th>Avg Amount</th></tr>
+            </thead>
+            <tbody>
+                {% for row in channel_stats %}
+                    <tr>
+                        <td>{{ row.channel }}</td>
+                        <td>{{ row.total }}</td>
+                        <td>{{ row.avg_amount|inr }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="3">No data yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </article>
+    <article class="glass-card reveal">
+        <h3>Latest Risk Scores</h3>
+        <ul class="feed event-stream">
+            {% for e in recent_events %}
+                <li class="event-item">
+                    <a href="{% url 'dashboard:score_detail' e.id %}">
+                        <span class="event-id">{{ e.transaction.external_id }}</span>
+                        <span class="risk-pill {{ e.risk_band|lower }}">{{ e.risk_band }}</span>
+                        <span class="event-score">{{ e.final_score|floatformat:2 }}</span>
+                    </a>
+                </li>
+            {% empty %}
+                <li>No scored transactions yet.</li>
+            {% endfor %}
+        </ul>
+    </article>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+window.dashboardPayload = {
+    labels: {{ labels_json|safe }},
+    totals: {{ totals_json|safe }},
+    highs: {{ highs_json|safe }},
+    csvs: {{ csvs_json|safe }}
+};
+window.dashboardBandPayload = {
+    labels: {{ risk_band_labels_json|safe }},
+    values: {{ risk_band_values_json|safe }}
+};
+window.channelPayload = {
+    labels: {{ channel_labels_json|safe }},
+    totals: {{ channel_totals_json|safe }},
+    highs: {{ channel_highs_json|safe }}
+};
+</script>
+{% endblock %}

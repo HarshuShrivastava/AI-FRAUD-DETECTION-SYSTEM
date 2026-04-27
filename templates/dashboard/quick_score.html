@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% load currency %}
+
+{% block title %}Quick Score Transaction | AI FRAUD DETECTION SYSTEM{% endblock %}
+
+{% block content %}
+<section class="quick-hero glass-card reveal">
+    <h1 class="quick-title">Quick Score Transaction</h1>
+    <p>Focused scoring workspace with quick fills, random demos, and live score graphs.</p>
+    <a class="btn ghost" href="{% url 'dashboard:quick_score_history' %}">Open Separate History View</a>
+</section>
+
+<section class="split-layout">
+    <article class="glass-card reveal quick-form-wrap">
+        <div class="quick-fill-bar">
+            <span class="quick-fill-label">Quick Fill</span>
+            <button type="button" class="preset-pill low" data-quick-fill="low">Low Risk Form</button>
+            <button type="button" class="preset-pill medium" data-quick-fill="medium">Medium Risk Form</button>
+            <button type="button" class="preset-pill high" data-quick-fill="high">High Risk Form</button>
+        </div>
+        <h3>Manual Quick Score</h3>
+        <p class="small-text">Simple mode: technical IDs and network fields are auto-filled in the backend.</p>
+        <form method="post" class="stack-form quick-simple-form quick-form" id="quickScoreForm">
+            {% csrf_token %}
+            <input type="hidden" name="quick_fill_profile" id="quickFillProfile" value="">
+            <label>Customer Name <input type="text" name="customer_name" value="{{ form_defaults.customer_name|default:'Riya Sharma' }}"></label>
+            <label>Amount (₹) <input type="number" step="0.01" name="amount" required value="{{ form_defaults.amount|default:'4200' }}"></label>
+            <label>Channel
+                <select name="channel">
+                    <option value="UPI" {% if form_defaults.channel == 'UPI' %}selected{% endif %}>UPI</option>
+                    <option value="CARD" {% if form_defaults.channel == 'CARD' %}selected{% endif %}>CARD</option>
+                    <option value="NETBANKING" {% if form_defaults.channel == 'NETBANKING' %}selected{% endif %}>NETBANKING</option>
+                    <option value="WALLET" {% if form_defaults.channel == 'WALLET' %}selected{% endif %}>WALLET</option>
+                </select>
+            </label>
+            <label>Merchant <input type="text" name="merchant" value="{{ form_defaults.merchant|default:'FreshBasket' }}"></label>
+            <label>Category
+                <select name="merchant_category">
+                    <option value="GROCERY" {% if form_defaults.merchant_category == 'GROCERY' %}selected{% endif %}>GROCERY</option>
+                    <option value="UTILITY" {% if form_defaults.merchant_category == 'UTILITY' %}selected{% endif %}>UTILITY</option>
+                    <option value="E_COMMERCE" {% if form_defaults.merchant_category == 'E_COMMERCE' %}selected{% endif %}>E_COMMERCE</option>
+                    <option value="TRAVEL" {% if form_defaults.merchant_category == 'TRAVEL' %}selected{% endif %}>TRAVEL</option>
+                    <option value="GAMBLING" {% if form_defaults.merchant_category == 'GAMBLING' %}selected{% endif %}>GAMBLING</option>
+                    <option value="CRYPTO" {% if form_defaults.merchant_category == 'CRYPTO' %}selected{% endif %}>CRYPTO</option>
+                    <option value="GIFT_CARDS" {% if form_defaults.merchant_category == 'GIFT_CARDS' %}selected{% endif %}>GIFT_CARDS</option>
+                </select>
+            </label>
+            <label>State <input type="text" name="state" value="{{ form_defaults.state|default:'Maharashtra' }}"></label>
+            <label>City <input type="text" name="city" value="{{ form_defaults.city|default:'Mumbai' }}"></label>
+            <label>Previous Failed Attempts <input type="number" name="previous_failed_attempts" value="{{ form_defaults.previous_failed_attempts|default:'0' }}"></label>
+            <label>International
+                <select name="is_international">
+                    <option value="0" {% if form_defaults.is_international == '0' %}selected{% endif %}>No</option>
+                    <option value="1" {% if form_defaults.is_international == '1' %}selected{% endif %}>Yes</option>
+                </select>
+            </label>
+            <button type="submit" name="action" value="manual" class="btn primary">Score Transaction</button>
+        </form>
+    </article>
+    <article class="glass-card reveal demo-card">
+        <h3>Random Demo Presets</h3>
+        <p>Generate realistic sample behavior and auto-score instantly.</p>
+        <form method="post" class="demo-actions">
+            {% csrf_token %}
+            <button class="btn danger demo-high" type="submit" name="action" value="demo_high">Random High Risk Demo</button>
+            <button class="btn demo-low" type="submit" name="action" value="demo_low">Random Low Risk Demo</button>
+            <button class="btn ghost" type="submit" name="action" value="demo_balanced">Balanced Demo</button>
+        </form>
+        {% if latest_result %}
+            <div class="result-card result-{{ latest_result.risk_band|lower }}">
+                <h4>Latest Result</h4>
+                <p><strong>Risk:</strong> <span class="risk-pill {{ latest_result.risk_band|lower }}">{{ latest_result.risk_band }}</span></p>
+                <p><strong>Final Score:</strong> {{ latest_result.final_score|floatformat:3 }}</p>
+                <p><strong>ML:</strong> {{ latest_result.ml_probability|floatformat:3 }} | <strong>Anomaly:</strong> {{ latest_result.anomaly_score|floatformat:3 }} | <strong>Rules:</strong> {{ latest_result.rule_score|floatformat:3 }}</p>
+                <p><strong>Reasons:</strong> {{ latest_result.reason_codes|join:", " }}</p>
+                <p><strong>Model:</strong> {{ openai_model }}</p>
+                <a class="btn ghost" href="{% url 'dashboard:score_detail' latest_result.id %}">Open Full AI Detail</a>
+            </div>
+        {% else %}
+            <div class="result-card">
+                <h4>Latest Result</h4>
+                <p>Run any quick score action to preview risk band and reason codes.</p>
+            </div>
+        {% endif %}
+    </article>
+</section>
+
+<section class="glass-card reveal">
+    <div class="history-headline">
+        <h3>AI Quick Score Insight</h3>
+        <span class="small-text">{% if openai_enabled %}{{ openai_model }}{% else %}OpenAI not configured{% endif %}</span>
+    </div>
+    {% if latest_ai_brief %}
+        <div class="feed">
+            <div style="white-space: pre-wrap; line-height: 1.7;">{{ latest_ai_brief.text }}</div>
+        </div>
+        <p class="small-text">Generated {{ latest_ai_brief.generated_at }} using {{ latest_ai_brief.model }}</p>
+    {% elif latest_result %}
+        <p class="small-text">Score is ready. AI insight will appear here after the latest quick score when OpenAI is available.</p>
+    {% else %}
+        <p class="small-text">Run a quick score and the AI transaction insight will appear here.</p>
+    {% endif %}
+</section>
+
+<section class="graph-grid">
+    <article class="glass-card reveal">
+        <h3>Recent Score Trend</h3>
+        <canvas id="quickScoreTrend"></canvas>
+    </article>
+    <article class="glass-card reveal">
+        <h3>Risk Band Mix</h3>
+        <canvas id="quickBandMix"></canvas>
+    </article>
+</section>
+
+<section class="glass-card reveal">
+    <div class="history-headline">
+        <h3>Latest Score Preview</h3>
+        <a class="btn ghost" href="{% url 'dashboard:quick_score_history' %}">View Full History</a>
+    </div>
+    <div class="history-list">
+        {% for event in recent_preview %}
+            <article class="history-item history-{{ event.risk_band|lower }}">
+                <div class="history-head">
+                    <div>
+                        <div class="history-name">{{ event.transaction.customer_name|default:event.transaction.customer_id }}</div>
+                        <div class="history-id">{{ event.transaction.external_id }}</div>
+                    </div>
+                    <span class="risk-pill {{ event.risk_band|lower }}">{{ event.risk_band }}</span>
+                </div>
+                <div class="history-meta">
+                    <span>{{ event.transaction.amount|inr }}</span>
+                    <span>{{ event.transaction.channel }}</span>
+                    <span>{{ event.scored_at|date:"d M H:i" }}</span>
+                </div>
+                <div style="margin-top:0.65rem;">
+                    <a class="btn ghost" href="{% url 'dashboard:score_detail' event.id %}">AI Detail</a>
+                </div>
+            </article>
+        {% empty %}
+            <div class="history-empty">No scored events yet.</div>
+        {% endfor %}
+    </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+window.quickScorePayload = {
+    labels: {{ quick_labels_json|safe }},
+    scores: {{ quick_scores_json|safe }},
+    bandLabels: {{ quick_band_labels_json|safe }},
+    bandValues: {{ quick_band_values_json|safe }}
+};
+</script>
+{% endblock %}

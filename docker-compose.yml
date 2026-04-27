@@ -1,0 +1,22 @@
+services:
+  web:
+    build: .
+    container_name: sentinel_rupee_web
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    environment:
+      DJANGO_DEBUG: "True"
+      SQLITE_PATH: /app/.runtime/db.sqlite3
+      FRAUD_MODEL_STORE: /app/.runtime/model_store
+      MEDIA_ROOT: /app/media
+      DJANGO_COLLECTSTATIC: "0"
+    volumes:
+      - app_runtime:/app/.runtime
+      - media_data:/app/media
+    restart: unless-stopped
+
+volumes:
+  app_runtime:
+  media_data:

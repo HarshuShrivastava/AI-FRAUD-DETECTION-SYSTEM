@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+
+{% block title %}Alerts | AI FRAUD DETECTION SYSTEM{% endblock %}
+
+{% block content %}
+<section class="glass-card reveal">
+    <div class="dash-head">
+        <p class="dash-eyebrow">Alert Operations</p>
+        <h2>Fraud Alerts</h2>
+    </div>
+    <div class="dash-mini-grid">
+        <div class="mini-kpi"><span>Total</span><strong>{{ summary.total }}</strong></div>
+        <div class="mini-kpi"><span>New</span><strong>{{ summary.new }}</strong></div>
+        <div class="mini-kpi danger"><span>Investigating</span><strong>{{ summary.investigating }}</strong></div>
+        <div class="mini-kpi"><span>Resolved</span><strong>{{ summary.resolved }}</strong></div>
+    </div>
+    <form method="get" class="inline-form">
+        <label>Status
+            <select name="status">
+                <option value="">All</option>
+                {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Severity
+            <select name="severity">
+                <option value="">All</option>
+                <option value="low" {% if severity_filter == 'low' %}selected{% endif %}>Low</option>
+                <option value="medium" {% if severity_filter == 'medium' %}selected{% endif %}>Medium</option>
+                <option value="high" {% if severity_filter == 'high' %}selected{% endif %}>High</option>
+            </select>
+        </label>
+        <label>Search
+            <input type="text" name="q" value="{{ search_query }}" placeholder="Txn ID / Customer / Title">
+        </label>
+        <button class="btn ghost" type="submit">Apply</button>
+        <a class="btn" href="{% url 'cases:alerts' %}">Reset</a>
+    </form>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Transaction</th>
+                <th>Case</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Assigned</th>
+                <th>Created</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for alert in alerts %}
+                <tr>
+                    <td>{{ alert.id }}</td>
+                    <td>{{ alert.transaction.external_id }}</td>
+                    <td>
+                        {% if alert.case %}
+                            <a href="{% url 'cases:detail' alert.case.id %}">{{ alert.case.case_reference }}</a>
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td><span class="risk-pill {{ alert.severity|lower }}">{{ alert.severity }}</span></td>
+                    <td>{{ alert.status }}</td>
+                    <td>{{ alert.assigned_to|default:"-" }}</td>
+                    <td>{{ alert.created_at }}</td>
+                    <td>
+                        {% if can_operate %}
+                            <form method="post" class="inline-form">
+                                {% csrf_token %}
+                                <input type="hidden" name="alert_id" value="{{ alert.id }}">
+                                <button class="btn ghost" type="submit" name="action" value="assign_me">Assign</button>
+                                <button class="btn ghost" type="submit" name="action" value="ack">Ack</button>
+                                <button class="btn ghost" type="submit" name="action" value="investigate">Investigate</button>
+                                <button class="btn danger" type="submit" name="action" value="resolve">Resolve</button>
+                            </form>
+                        {% else %}
+                            <a class="btn ghost" href="{% url 'accounts:login' %}">Login to manage</a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="8">No alerts found for current filters.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}
